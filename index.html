@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Otaq Çatı 💬</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0c14;--surface:#13131f;--surface2:#1a1a2e;
+    --accent:#7c5cfc;--accent2:#fc5c9c;
+    --text:#f0f0f5;--muted:#5a5a7a;--border:#1e1e35;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;position:fixed;width:100%;}
+  .screen{display:none;flex-direction:column;height:100%;}
+  .screen.active{display:flex;}
+
+  #screen-home{overflow-y:auto;padding:36px 20px 48px;gap:14px;align-items:stretch;}
+  .logo-area{text-align:center;margin-bottom:4px;}
+  .logo-emoji{font-size:3rem;}
+  .logo-title{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .logo-sub{color:var(--muted);font-size:.85rem;margin-top:4px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;}
+  .card-label{font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:12px;}
+  input[type=text]{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;padding:13px 15px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:1rem;outline:none;transition:border-color .2s;-webkit-appearance:none;}
+  input[type=text]:focus{border-color:var(--accent);}
+  input[type=text]::placeholder{color:var(--muted);}
+  #room-code-input{text-transform:uppercase;letter-spacing:4px;font-weight:700;font-size:1.1rem;text-align:center;}
+  .btn{width:100%;padding:15px;border:none;border-radius:13px;font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:all .15s;margin-top:10px;-webkit-appearance:none;letter-spacing:.5px;}
+  .btn:active{transform:scale(.97);}
+  .btn-purple{background:linear-gradient(135deg,var(--accent),#5c3cdc);color:white;}
+  .btn-pink{background:linear-gradient(135deg,var(--accent2),#dc3c7c);color:white;}
+  .divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;}
+  .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+  .err{color:#fc6c6c;font-size:.82rem;margin-top:8px;display:none;padding:8px 12px;background:#fc5c5c18;border-radius:8px;}
+
+  #screen-chat{overflow:hidden;}
+  .chat-top{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;padding-top:max(14px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;flex-shrink:0;}
+  .back-btn{background:var(--surface2);border:none;color:var(--text);width:38px;height:38px;border-radius:10px;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .room-info{flex:1;}
+  .room-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;display:flex;align-items:center;gap:7px;}
+  .code-pill{background:var(--accent);color:white;font-size:.68rem;padding:2px 8px;border-radius:99px;letter-spacing:1.5px;font-family:'DM Sans',sans-serif;font-weight:600;}
+  .online-txt{color:var(--muted);font-size:.75rem;margin-top:2px;}
+  .messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 14px 8px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch;}
+  .msg-wrap{display:flex;flex-direction:column;max-width:78%;}
+  .msg-wrap.me{align-self:flex-end;align-items:flex-end;}
+  .msg-wrap.other{align-self:flex-start;align-items:flex-start;}
+  .msg-sender{font-size:.7rem;color:var(--muted);margin-bottom:2px;padding:0 3px;}
+  .msg-wrap.me .msg-sender{color:#a08cfc;}
+  .msg-bubble{padding:10px 13px;border-radius:16px;font-size:.95rem;line-height:1.45;word-break:break-word;}
+  .msg-wrap.me .msg-bubble{background:linear-gradient(135deg,var(--accent),#5c3cdc);color:white;border-bottom-right-radius:4px;}
+  .msg-wrap.other .msg-bubble{background:var(--surface2);color:var(--text);border-bottom-left-radius:4px;}
+  .msg-time{font-size:.65rem;color:var(--muted);margin-top:2px;padding:0 3px;}
+  .sys-msg{text-align:center;color:var(--muted);font-size:.75rem;font-style:italic;padding:3px 0;}
+  .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;color:var(--muted);font-size:.9rem;text-align:center;}
+  .empty-state span{font-size:2.5rem;}
+  .chat-bottom{background:var(--surface);border-top:1px solid var(--border);padding:10px 12px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;flex-shrink:0;}
+  .msg-input{flex:1;background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:11px 13px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.95rem;outline:none;resize:none;max-height:100px;line-height:1.4;-webkit-appearance:none;transition:border-color .2s;}
+  .msg-input:focus{border-color:var(--accent);}
+  .msg-input::placeholder{color:var(--muted);}
+  .send-btn{background:linear-gradient(135deg,var(--accent),#5c3cdc);border:none;color:white;width:44px;height:44px;border-radius:12px;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;}
+  .send-btn:active{transform:scale(.92);}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .msg-wrap{animation:pop .18s ease;}
+</style>
+</head>
+<body>
+
+<div class="screen active" id="screen-home">
+  <div class="logo-area">
+    <div class="logo-emoji">💬</div>
+    <div class="logo-title">OTAQ ÇATI</div>
+    <div class="logo-sub">Real-time gizli yazışma</div>
+  </div>
+  <div class="card">
+    <div class="card-label">👤 Adın</div>
+    <input type="text" id="name-input" placeholder="Adını yaz..." maxlength="20"/>
+  </div>
+  <div class="card">
+    <div class="card-label">🚀 Yeni Otaq Aç</div>
+    <button class="btn btn-purple" onclick="createRoom()">OTAQ YARAT</button>
+    <div class="err" id="err-create"></div>
+  </div>
+  <div class="divider">ya da</div>
+  <div class="card">
+    <div class="card-label">🔑 Otağa Qoşul</div>
+    <input type="text" id="room-code-input" placeholder="KODU YAZ" maxlength="5"/>
+    <button class="btn btn-pink" onclick="joinRoom()">QOŞUL</button>
+    <div class="err" id="err-join"></div>
+  </div>
+</div>
+
+<div class="screen" id="screen-chat">
+  <div class="chat-top">
+    <button class="back-btn" onclick="leaveRoom()">←</button>
+    <div class="room-info">
+      <div class="room-title">Otaq <span class="code-pill" id="hdr-code">-----</span></div>
+      <div class="online-txt" id="online-txt">Qoşulunur...</div>
+    </div>
+  </div>
+  <div class="messages" id="messages">
+    <div class="empty-state"><span>💬</span><div>İlk mesajı sən göndər!</div></div>
+  </div>
+  <div class="chat-bottom">
+    <textarea class="msg-input" id="msg-input" placeholder="Mesaj yaz..." rows="1" maxlength="500"></textarea>
+    <button class="send-btn" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<script>
+// ============================================
+// Firebase REST API - CDN lazım deyil!
+// ============================================
+var DB_URL = 'https://senanunn-bb6bb-default-rtdb.firebaseio.com';
+
+var myName = '';
+var myId = 'u' + Math.random().toString(36).substr(2, 8);
+var currentRoom = null;
+var pollInterval = null;
+var lastMsgCount = 0;
+
+// REST API funksiyaları
+function dbSet(path, data) {
+  return fetch(DB_URL + path + '.json', {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  });
+}
+
+function dbPush(path, data) {
+  return fetch(DB_URL + path + '.json', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
+}
+
+function dbGet(path) {
+  return fetch(DB_URL + path + '.json').then(function(r) { return r.json(); });
+}
+
+function dbDelete(path) {
+  return fetch(DB_URL + path + '.json', { method: 'DELETE' });
+}
+
+// ============================================
+function genCode() {
+  var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var r = '';
+  for (var i = 0; i < 5; i++) r += c[Math.floor(Math.random() * c.length)];
+  return r;
+}
+
+function showErr(id, msg) {
+  var el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(function() { el.style.display = 'none'; }, 3000);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s) {
+    s.classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+}
+
+function createRoom() {
+  myName = document.getElementById('name-input').value.trim();
+  if (!myName) return showErr('err-create', 'Adını yaz!');
+  var code = genCode();
+  dbSet('/rooms/' + code + '/info', { created: Date.now(), creator: myName })
+    .then(function() { enterRoom(code); })
+    .catch(function() { showErr('err-create', 'Xəta! Rules-u yoxla.'); });
+}
+
+function joinRoom() {
+  myName = document.getElementById('name-input').value.trim();
+  if (!myName) return showErr('err-join', 'Adını yaz!');
+  var code = document.getElementById('room-code-input').value.trim().toUpperCase();
+  if (code.length < 4) return showErr('err-join', 'Kodu yaz!');
+  dbGet('/rooms/' + code + '/info').then(function(data) {
+    if (!data) return showErr('err-join', 'Otaq tapılmadı!');
+    enterRoom(code);
+  }).catch(function() { showErr('err-join', 'Xəta baş verdi!'); });
+}
+
+function enterRoom(code) {
+  currentRoom = code;
+  document.getElementById('hdr-code').textContent = code;
+  showScreen('screen-chat');
+
+  // Online qeyd et
+  dbSet('/rooms/' + code + '/online/' + myId, { name: myName, ts: Date.now() });
+
+  // Sistem mesajı
+  dbPush('/rooms/' + code + '/messages', {
+    type: 'sys',
+    text: myName + ' otağa qoşuldu',
+    ts: Date.now()
+  });
+
+  // Polling - hər 2 saniyə yenilə
+  lastMsgCount = 0;
+  pollInterval = setInterval(function() { pollMessages(); pollOnline(); }, 2000);
+  pollMessages();
+  pollOnline();
+
+  var inp = document.getElementById('msg-input');
+  inp.oninput = function() {
+    inp.style.height = 'auto';
+    inp.style.height = Math.min(inp.scrollHeight, 100) + 'px';
+  };
+  inp.onkeydown = function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+  };
+  setTimeout(function() { inp.focus(); }, 400);
+}
+
+function pollMessages() {
+  if (!currentRoom) return;
+  dbGet('/rooms/' + currentRoom + '/messages').then(function(data) {
+    if (!data) return;
+    var msgs = [];
+    Object.keys(data).forEach(function(k) {
+      var m = data[k];
+      m.id = k;
+      msgs.push(m);
+    });
+    msgs.sort(function(a, b) { return a.ts - b.ts; });
+    if (msgs.length !== lastMsgCount) {
+      lastMsgCount = msgs.length;
+      renderMsgs(msgs);
+    }
+  });
+}
+
+function pollOnline() {
+  if (!currentRoom) return;
+  // Öz online vaktını yenilə
+  dbSet('/rooms/' + currentRoom + '/online/' + myId, { name: myName, ts: Date.now() });
+  // Onlayn sayını al
+  dbGet('/rooms/' + currentRoom + '/online').then(function(data) {
+    if (!data) return;
+    // 10 saniyədən köhnə olanları say
+    var now = Date.now();
+    var count = 0;
+    Object.values(data).forEach(function(u) {
+      if (now - u.ts < 10000) count++;
+    });
+    document.getElementById('online-txt').textContent = count + ' nəfər onlayndır';
+  });
+}
+
+function leaveRoom() {
+  if (pollInterval) clearInterval(pollInterval);
+  if (currentRoom) {
+    dbDelete('/rooms/' + currentRoom + '/online/' + myId);
+    dbPush('/rooms/' + currentRoom + '/messages', {
+      type: 'sys', text: myName + ' çıxdı', ts: Date.now()
+    });
+  }
+  currentRoom = null;
+  lastMsgCount = 0;
+  document.getElementById('messages').innerHTML = '<div class="empty-state"><span>💬</span><div>İlk mesajı sən göndər!</div></div>';
+  document.getElementById('msg-input').value = '';
+  document.getElementById('msg-input').style.height = 'auto';
+  showScreen('screen-home');
+}
+
+function sendMsg() {
+  var inp = document.getElementById('msg-input');
+  var text = inp.value.trim();
+  if (!text || !currentRoom) return;
+  dbPush('/rooms/' + currentRoom + '/messages', {
+    type: 'msg', text: text, sender: myName, sid: myId, ts: Date.now()
+  });
+  inp.value = '';
+  inp.style.height = 'auto';
+  // Dərhal yenilə
+  setTimeout(pollMessages, 300);
+}
+
+function renderMsgs(msgs) {
+  var box = document.getElementById('messages');
+  var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+  box.innerHTML = '';
+  if (msgs.length === 0) {
+    box.innerHTML = '<div class="empty-state"><span>💬</span><div>İlk mesajı sən göndər!</div></div>';
+    return;
+  }
+  msgs.forEach(function(m) {
+    if (m.type === 'sys') {
+      var d = document.createElement('div');
+      d.className = 'sys-msg';
+      d.textContent = m.text;
+      box.appendChild(d);
+      return;
+    }
+    var isMe = m.sid === myId;
+    var wrap = document.createElement('div');
+    wrap.className = 'msg-wrap ' + (isMe ? 'me' : 'other');
+    var t = m.ts ? new Date(m.ts).toLocaleTimeString('az', { hour: '2-digit', minute: '2-digit' }) : '';
+    wrap.innerHTML =
+      '<div class="msg-sender">' + (isMe ? 'Sən' : esc(m.sender)) + '</div>' +
+      '<div class="msg-bubble">' + esc(m.text).replace(/\n/g, '<br>') + '</div>' +
+      '<div class="msg-time">' + t + '</div>';
+    box.appendChild(wrap);
+  });
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+function esc(t) {
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
